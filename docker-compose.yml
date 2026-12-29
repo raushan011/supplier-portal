@@ -1,0 +1,59 @@
+name: supplier-portal
+
+services:
+  mongo:
+    image: mongo:7.0
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    volumes: [mongo:/data/db]
+    # Starts the single-node replica set on the first run. Transactions need one.
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) } if (!db.hello().isWritablePrimary) quit(1)"]
+      interval: 3s
+      timeout: 10s
+      retries: 40
+
+  seed:
+    build: ./api
+    command: ["node", "dist/seed.js"]
+    environment: &api-env
+      MONGO_URL: mongodb://mongo:27017/?replicaSet=rs0
+      JWT_SECRET: ${JWT_SECRET:-local-demo-secret-change-me}
+      DOC_SERVICE_URL: http://doc-service:8000
+      FILES_DIR: /data/files
+      MODELS_DIR: /models
+      ENABLE_SIM_CLOCK: "true"
+    depends_on:
+      mongo: { condition: service_healthy }
+
+  api:
+    build: ./api
+    environment: *api-env
+    volumes:
+      - files:/data/files
+      - ./models:/models:ro
+    depends_on:
+      seed: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/health"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # Not published to the host. Only the API can reach it, and it has no database access.
+  doc-service:
+    build: ./doc-service
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  web:
+    build: ./web
+    ports: ["${PORT:-8080}:80"]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  mongo:
+  files:
