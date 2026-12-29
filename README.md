@@ -56,9 +56,15 @@ Part model: [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tre
 | Model shown, local network | 0.9 s | 0.8 s |
 | Model shown, simulated 10 Mbit/s and 40 ms delay | 12.1 s | 5.2 s |
 | Rest of the page usable at 10 Mbit/s | 0.9 s | 0.9 s |
+| Frame rate on a laptop, 6 runs each | 7 to 56 fps, uneven | 55 to 60 fps |
+| Slowest 5% of frames on that laptop | 26 ms or longer (up to 868 ms) | 17 to 21 ms or longer |
 | Median frame time, **no GPU** | 136 ms (7 fps) | 115 ms (9 fps) |
 
-**Hardware:** a cloud virtual machine with 4 cores of an Intel Xeon at 2.3 GHz and **no graphics card**. Chrome drew every pixel on the CPU (SwiftShader) in an 865 × 460 viewer. The frame rates are therefore a worst case and say little about a laptop. To measure on your machine, press **Measure** under the viewer. It turns the part once and shows frame rate, frame times and the graphics card. Add `?model=original` to the page address to compare.
+**Laptop:** Windows, Intel UHD Graphics 620 (integrated), 8 logical cores, Chrome, 866 × 460 viewer at 135% scaling. I ran three turns of each file, then three more of each. The optimised file held 60 fps in five of six runs, which is the screen's limit, so it may have room to spare. The original gave 24, 15, 15, 56, 53 and 7 fps. That spread means other work on the laptop played a part, so read it as "stutters under load", not as a fixed ratio.
+
+**Load times and the no-GPU row:** a cloud virtual machine with 4 cores of an Intel Xeon at 2.3 GHz and no graphics card, where Chrome drew every pixel on the CPU (SwiftShader). Those frame rates are a worst case.
+
+To measure on your machine, press **Measure** under the viewer. It turns the part once and shows frame rate, frame times and the graphics card. Add `?model=original` to the page address to compare.
 
 Rebuild the optimised file with `cd tools/optimise-model && npm ci && npm start`. A looser simplification tolerance reached 2.6 MB and 102,000 triangles but left visible shading faults on the door and bonnet, so I kept the tighter one. Textures are WebP. KTX2 would also save graphics memory, but needs an extra native tool.
 
